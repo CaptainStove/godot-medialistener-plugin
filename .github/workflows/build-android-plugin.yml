@@ -1,0 +1,65 @@
+name: Build Android plugin
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-android-plugin.yml'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'medialistener/**'
+  pull_request:
+    paths:
+      - '.github/workflows/build-android-plugin.yml'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'medialistener/**'
+  workflow_dispatch:
+    inputs:
+      godot_version:
+        description: 'Godot Android library version (for example 4.7.2.stable)'
+        required: true
+        default: '4.7.2.stable'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: ${{ inputs.godot_version || '4.7.2.stable' }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build release AAR
+        run: gradle --no-daemon :medialistener:assembleRelease -PgodotVersion="$GODOT_VERSION"
+
+      - name: Upload AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: medialistener-${{ env.GODOT_VERSION }}
+          path: medialistener/build/outputs/aar/medialistener-release.aar
+          if-no-files-found: error
+          retention-days: 30
