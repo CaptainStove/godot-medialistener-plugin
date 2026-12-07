@@ -1,0 +1,5 @@
+[plugin]
+
+name="MediaListener"
+binary_type="local"
+binary="medialistener.aar"
